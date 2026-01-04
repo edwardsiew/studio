@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/loader";
 import { KnowledgeGraph } from '@/components/app/knowledge-graph';
+import { NodeDetailSection } from '@/components/app/node-detail-section';
 import type { GraphData, GraphNode } from '@/app/page';
 import { BrainCircuit, XCircle, Expand } from 'lucide-react';
 import { useRef } from "react";
@@ -14,6 +15,8 @@ interface GraphSectionProps {
   isLoadingGraph: boolean;
   graphData: GraphData | null;
   onNodeClick: (node: GraphNode) => void;
+  selectedNode: GraphNode | null;
+  onCloseNodeDetail: () => void;
 }
 
 export function GraphSection({
@@ -22,6 +25,8 @@ export function GraphSection({
   isLoadingGraph,
   graphData,
   onNodeClick,
+  selectedNode,
+  onCloseNodeDetail,
 }: GraphSectionProps) {
   const isButtonDisabled = !conceptTableString || isLoadingGraph;
   const graphRef = useRef<{ fitToScreen: () => void }>(null);
@@ -56,6 +61,16 @@ export function GraphSection({
                 </Button>
             )}
         </div>
+        
+        {selectedNode && graphData && (
+            <NodeDetailSection 
+                node={selectedNode}
+                edges={graphData.edges}
+                nodes={graphData.nodes}
+                onClose={onCloseNodeDetail}
+            />
+        )}
+
         <div className="w-full aspect-square bg-muted/50 rounded-lg border border-dashed flex items-center justify-center relative overflow-hidden">
           {isLoadingGraph && (
             <div className="absolute inset-0 bg-background/50 flex flex-col items-center justify-center gap-2 z-10">

@@ -5,7 +5,6 @@ import { Header } from '@/components/app/header';
 import { InputSection } from '@/components/app/input-section';
 import { TableSection } from '@/components/app/table-section';
 import { GraphSection } from '@/components/app/graph-section';
-import { NodeDetailDialog } from '@/components/app/node-detail-dialog';
 import { generateConceptTableFromText } from '@/ai/flows/generate-concept-table-from-text';
 import { generateKnowledgeGraph } from '@/ai/flows/generate-knowledge-graph-from-concept-table';
 import { useToast } from '@/hooks/use-toast';
@@ -37,11 +36,17 @@ export default function Home() {
     setConceptTable(null);
     setConceptTableString('');
     setGraphData(null);
+    setSelectedNode(null);
 
     try {
       const result = await generateConceptTableFromText({ text: inputText });
-      const tableJson = JSON.parse(result.table);
-      setConceptTableString(result.table);
+      
+      const jsonMatch = result.table.match(/\[[\s\S]*\]/);
+      if (!jsonMatch) {
+          throw new Error("No valid JSON array found in the AI response.");
+      }
+      const tableJson = JSON.parse(jsonMatch[0]);
+      setConceptTableString(jsonMatch[0]);
       setConceptTable(tableJson);
 
     } catch (error) {
@@ -60,10 +65,15 @@ export default function Home() {
     }
     setIsLoadingGraph(true);
     setGraphData(null);
+    setSelectedNode(null);
 
     try {
       const result = await generateKnowledgeGraph({ conceptTable: conceptTableString });
-      const parsedGraphData = JSON.parse(result.graphData);
+      const jsonMatch = result.graphData.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+            throw new Error("No valid JSON object found in the AI response.");
+        }
+      const parsedGraphData = JSON.parse(jsonMatch[0]);
       setGraphData(parsedGraphData);
     } catch (error) {
       console.error(error);
@@ -78,7 +88,7 @@ export default function Home() {
     setSelectedNode(node);
   };
 
-  const handleCloseDialog = () => {
+  const handleCloseNodeDetail = () => {
     setSelectedNode(null);
   };
 
@@ -103,16 +113,11 @@ export default function Home() {
             isLoadingGraph={isLoadingGraph}
             graphData={graphData}
             onNodeClick={handleNodeClick}
+            selectedNode={selectedNode}
+            onCloseNodeDetail={handleCloseNodeDetail}
           />
         </div>
       </main>
-      <NodeDetailDialog
-        node={selectedNode}
-        edges={graphData?.edges || []}
-        nodes={graphData?.nodes || []}
-        isOpen={!!selectedNode}
-        onClose={handleCloseDialog}
-      />
     </div>
   );
 }
