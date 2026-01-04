@@ -28,8 +28,8 @@ export function InputSection({
             <BookText className="w-6 h-6 text-accent-foreground" />
           </div>
           <div>
-            <CardTitle>1. Input Text</CardTitle>
-            <CardDescription>Paste your text below to get started.</CardDescription>
+            <CardTitle>Step 1 - Input text </CardTitle>
+            <CardDescription>Paste your text you have hard time understanding.</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -42,7 +42,7 @@ export function InputSection({
         />
         <Button onClick={handleGenerateTable} disabled={isLoadingTable}>
           {isLoadingTable ? <Loader className="mr-2" /> : <TableIcon className="mr-2" />}
-          Generate Concept Table
+          Generate EZ Concept Table
         </Button>
       </CardContent>
     </Card>

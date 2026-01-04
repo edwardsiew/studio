@@ -43,7 +43,7 @@ export function GraphSection({
             <BrainCircuit className="w-6 h-6 text-primary-foreground" />
           </div>
           <div>
-            <CardTitle>3. Knowledge Graph</CardTitle>
+            <CardTitle>Step 3 - Generate Knowledge Graph</CardTitle>
             <CardDescription>Visualize the relationships as an interactive graph. Click a node to see details.</CardDescription>
           </div>
         </div>

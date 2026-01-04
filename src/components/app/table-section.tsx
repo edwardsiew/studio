@@ -20,8 +20,8 @@ export function TableSection({
   return (
     <Card>
       <CardHeader>
-          <CardTitle>2. Concept Table</CardTitle>
-          <CardDescription>Key concepts and their relationships from your text.</CardDescription>
+          <CardTitle>Step 2 - Generated EZ Concept Table</CardTitle>
+          <CardDescription>Key concepts and their relationships for EZ understanding.</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoadingTable && (
