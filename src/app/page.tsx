@@ -38,31 +38,37 @@ export default function Home() {
       const result = await generateConceptTableFromText({ text: inputText });
       setConceptTableString(result.table);
 
-      // Robustly parse the markdown table
-      const lines = result.table.trim().split('\n');
-      const headerLine = lines.find(line => line.includes('|') && !line.startsWith('---') && !line.includes('--- | ---'));
-      const separatorLineIndex = lines.findIndex(line => line.includes('--- | ---') || line.match(/(\|\s*:\s*---\s*:?\s*)+\|/));
+      // More robust markdown table parsing
+      const lines = result.table.trim().split('\n').filter(line => line.includes('|'));
       
-      if (!headerLine || separatorLineIndex === -1) {
-        throw new Error('Could not find table header or separator.');
+      const separatorLineIndex = lines.findIndex(line => /[:\-\s|]{3,}/.test(line.replace(/[^:\-\s|]/g, '')));
+
+      if (separatorLineIndex === -1 || separatorLineIndex === 0) {
+        throw new Error('Could not parse table structure. Invalid markdown table format.');
+      }
+      
+      const headerLine = lines[separatorLineIndex - 1];
+      const headers = headerLine.split('|').map(h => h.trim()).filter(Boolean);
+      
+      if (headers.length === 0) {
+        throw new Error('Could not parse table headers.');
       }
 
-      const headers = headerLine.split('|').map(h => h.trim()).filter(Boolean);
       const dataRows = lines.slice(separatorLineIndex + 1)
         .map(line => line.split('|').map(cell => cell.trim()).filter(Boolean))
-        .filter(row => row.length === headers.length);
+        .filter(row => row.length > 0);
 
-      if (dataRows.length === 0) {
-        throw new Error('Could not parse any data rows from the table.');
-      }
-      
       const parsedTable = dataRows.map(row => {
         const concept: Concept = {};
         headers.forEach((header, i) => {
-          concept[header] = row[i];
+          concept[header] = row[i] || ''; // Handle rows with fewer cells than headers
         });
         return concept;
-      });
+      }).filter(obj => Object.values(obj).some(val => val)); // Filter out empty objects
+
+      if (parsedTable.length === 0) {
+        throw new Error('No data rows could be parsed from the table.');
+      }
 
       setConceptTable(parsedTable);
 
