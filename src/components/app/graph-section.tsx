@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/loader";
 import { KnowledgeGraph } from '@/components/app/knowledge-graph';
 import type { GraphData } from '@/app/page';
-import { BrainCircuit, XCircle } from 'lucide-react';
+import { BrainCircuit, XCircle, Expand } from 'lucide-react';
+import { useRef } from "react";
 
 interface GraphSectionProps {
   conceptTableString: string;
@@ -21,9 +22,14 @@ export function GraphSection({
   graphData,
 }: GraphSectionProps) {
   const isButtonDisabled = !conceptTableString || isLoadingGraph;
+  const graphRef = useRef<{ fitToScreen: () => void }>(null);
+
+  const handleFitToScreen = () => {
+    graphRef.current?.fitToScreen();
+  };
 
   return (
-    <Card className="lg:sticky lg:top-8">
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="bg-primary/20 p-2 rounded-md">
@@ -36,10 +42,18 @@ export function GraphSection({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Button onClick={handleGenerateGraph} disabled={isButtonDisabled}>
-          {isLoadingGraph ? <Loader className="mr-2" /> : <BrainCircuit className="mr-2" />}
-          Generate Knowledge Graph
-        </Button>
+        <div className="flex gap-2">
+            <Button onClick={handleGenerateGraph} disabled={isButtonDisabled}>
+            {isLoadingGraph ? <Loader className="mr-2" /> : <BrainCircuit className="mr-2" />}
+            Generate Knowledge Graph
+            </Button>
+            {graphData && (
+                <Button onClick={handleFitToScreen} variant="outline">
+                    <Expand className="mr-2" />
+                    Fit to Screen
+                </Button>
+            )}
+        </div>
         <div className="w-full aspect-square bg-muted/50 rounded-lg border border-dashed flex items-center justify-center relative overflow-hidden">
           {isLoadingGraph && (
             <div className="absolute inset-0 bg-background/50 flex flex-col items-center justify-center gap-2 z-10">
@@ -48,7 +62,7 @@ export function GraphSection({
             </div>
           )}
           {graphData ? (
-            <KnowledgeGraph graphData={graphData} />
+            <KnowledgeGraph ref={graphRef} graphData={graphData} />
           ) : (
             <div className="text-center text-muted-foreground p-4">
               <XCircle className="mx-auto h-12 w-12 text-muted-foreground/50" />

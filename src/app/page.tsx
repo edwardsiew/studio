@@ -37,37 +37,9 @@ export default function Home() {
 
     try {
       const result = await generateConceptTableFromText({ text: inputText });
+      const tableJson = JSON.parse(result.table);
       setConceptTableString(result.table);
-      
-      const lines = result.table.trim().split('\n');
-      if (lines.length < 2) {
-        throw new Error('Table is too short to parse.');
-      }
-
-      const separatorLineIndex = lines.findIndex(line => line.includes('---'));
-      const headerLine = lines[separatorLineIndex - 1];
-      
-      if (!headerLine || separatorLineIndex === -1) {
-        throw new Error('Could not find table header or separator.');
-      }
-
-      const headers = headerLine.split('|').map(h => h.trim()).filter(Boolean);
-      const dataRows = lines.slice(separatorLineIndex + 1);
-      
-      const parsedTable: ConceptTable = dataRows.map(line => {
-        const values = line.split('|').map(v => v.trim()).filter(Boolean);
-        const row: Concept = {};
-        headers.forEach((header, index) => {
-          row[header] = values[index] || '';
-        });
-        return row;
-      }).filter(row => Object.values(row).some(val => val));
-
-      if (parsedTable.length === 0) {
-        throw new Error('No data rows found in the table.');
-      }
-
-      setConceptTable(parsedTable);
+      setConceptTable(tableJson);
 
     } catch (error) {
       console.error(error);
@@ -103,19 +75,17 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <Header />
       <main className="flex-1">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 md:p-8 items-start">
-          <div className="flex flex-col gap-8">
-            <InputSection
-              inputText={inputText}
-              setInputText={setInputText}
-              handleGenerateTable={handleGenerateTable}
-              isLoadingTable={isLoadingTable}
-            />
-            <TableSection
-              isLoadingTable={isLoadingTable}
-              conceptTable={conceptTable}
-            />
-          </div>
+        <div className="flex flex-col gap-8 p-4 md:p-8 items-stretch">
+          <InputSection
+            inputText={inputText}
+            setInputText={setInputText}
+            handleGenerateTable={handleGenerateTable}
+            isLoadingTable={isLoadingTable}
+          />
+          <TableSection
+            isLoadingTable={isLoadingTable}
+            conceptTable={conceptTable}
+          />
           <GraphSection
             conceptTableString={conceptTableString}
             handleGenerateGraph={handleGenerateGraph}

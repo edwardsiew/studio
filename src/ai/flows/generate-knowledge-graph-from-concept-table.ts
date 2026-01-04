@@ -33,7 +33,7 @@ const prompt = ai.definePrompt({
   Given the following concept table, generate a JSON format representing the knowledge graph.
   The JSON should contain nodes and edges.
   - Each node must have an 'id' and a 'label'.
-  - Each edge must have a 'source' node id and a 'target' node id.
+  - Each edge must have a 'source' node id, a 'target' node id, and a 'label'.
 
   Concept Table:
   {{conceptTable}}
@@ -47,7 +47,7 @@ const prompt = ai.definePrompt({
       {"id": "concept2", "label": "Concept 2"}
     ],
     "edges": [
-      {"source": "concept1", "target": "concept2"}
+      {"source": "concept1", "target": "concept2", "label": "is related to"}
     ]
   }
   `,
@@ -60,7 +60,20 @@ const generateKnowledgeGraphFlow = ai.defineFlow(
     outputSchema: GenerateKnowledgeGraphOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    // Extract JSON from the response, which might contain markdown code blocks
+    const response = await prompt(input);
+    const output = response.output;
+
+    if (!output) {
+      throw new Error('No output from AI');
+    }
+
+    const jsonMatch = output.graphData.match(/```json\n([\s\S]*?)\n```/);
+    if (jsonMatch && jsonMatch[1]) {
+      return { graphData: jsonMatch[1] };
+    }
+
+    // Fallback for when there's no markdown block
+    return { graphData: output.graphData };
   }
 );

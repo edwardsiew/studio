@@ -1,11 +1,11 @@
 'use client'
 
 import type { GraphData, GraphNode, GraphEdge } from '@/app/page';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, forwardRef, useImperativeHandle } from 'react';
 
 const REPULSION_STRENGTH = 1000;
 const ATTRACTION_STRENGTH = 0.05;
-const IDEAL_EDGE_LENGTH = 150;
+const IDEAL_EDGE_LENGTH = 250;
 const DAMPING = 0.95;
 const SIMULATION_STEPS = 150;
 
@@ -21,14 +21,43 @@ interface KnowledgeGraphProps {
   graphData: GraphData;
 }
 
-export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
+const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphProps>(({ graphData }, ref) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [nodes, setNodes] = useState<SimNode[]>([]);
   const [viewBox, setViewBox] = useState({ x: -500, y: -500, width: 1000, height: 1000 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState<Vector2D | null>(null);
+  const [draggedNode, setDraggedNode] = useState<string | null>(null);
 
   const nodeMap = useMemo(() => new Map(nodes.map(n => [n.id, n])), [nodes]);
+
+  useImperativeHandle(ref, () => ({
+    fitToScreen: () => {
+      if (nodes.length === 0) return;
+
+      const padding = 100;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+      nodes.forEach(node => {
+        minX = Math.min(minX, node.x);
+        minY = Math.min(minY, node.y);
+        maxX = Math.max(maxX, node.x);
+        maxY = Math.max(maxY, node.y);
+      });
+
+      const graphWidth = maxX - minX;
+      const graphHeight = maxY - minY;
+      const newWidth = graphWidth + padding * 2;
+      const newHeight = graphHeight + padding * 2;
+
+      setViewBox({
+        x: minX - padding,
+        y: minY - padding,
+        width: newWidth,
+        height: newHeight,
+      });
+    },
+  }));
 
   useEffect(() => {
     const initialNodes = graphData.nodes.map(n => ({
@@ -83,7 +112,7 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
     setNodes(simNodes);
   }, [graphData]);
 
-  const getPointerPosition = (e: React.MouseEvent | React.TouchEvent) => {
+  const getPointerPosition = (e: React.MouseEvent | React.TouchEvent | MouseEvent | TouchEvent) => {
     if (!svgRef.current) return { x: 0, y: 0 };
     const CTM = svgRef.current.getScreenCTM();
     if (!CTM) return { x: 0, y: 0 };
@@ -113,22 +142,38 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
-    setIsPanning(true);
-    setPanStart(getPointerPosition(e));
+    const target = e.target as SVGElement;
+    const nodeId = target.closest('.node-group')?.getAttribute('data-id');
+    
+    if (nodeId) {
+      e.stopPropagation();
+      setDraggedNode(nodeId);
+    } else {
+      setIsPanning(true);
+      setPanStart(getPointerPosition(e));
+    }
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (isPanning && panStart) {
-      const pointer = getPointerPosition(e);
-      const dx = pointer.x - panStart.x;
-      const dy = pointer.y - panStart.y;
-      setViewBox(v => ({ ...v, x: v.x - dx, y: v.y - dy }));
+    if (draggedNode) {
+        const pointer = getPointerPosition(e);
+        setNodes(currentNodes =>
+            currentNodes.map(n =>
+                n.id === draggedNode ? { ...n, x: pointer.x, y: pointer.y } : n
+            )
+        );
+    } else if (isPanning && panStart) {
+        const pointer = getPointerPosition(e);
+        const dx = pointer.x - panStart.x;
+        const dy = pointer.y - panStart.y;
+        setViewBox(v => ({ ...v, x: v.x - dx, y: v.y - dy }));
     }
   };
 
   const handleMouseUp = () => {
     setIsPanning(false);
     setPanStart(null);
+    setDraggedNode(null);
   };
 
   return (
@@ -142,7 +187,7 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
         onMouseMove={handleMouseMove}
       >
         <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5"
+          <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5"
             markerUnits="strokeWidth" markerWidth="8" markerHeight="6"
             orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--muted-foreground))" />
@@ -154,26 +199,58 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
             const source = nodeMap.get(edge.source);
             const target = nodeMap.get(edge.target);
             if (!source || !target) return null;
+            
+            const dx = target.x - source.x;
+            const dy = target.y - source.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const midX = source.x + dx / 2;
+            const midY = source.y + dy / 2;
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+
             return (
-              <line
-                key={i}
-                x1={source.x}
-                y1={source.y}
-                x2={target.x}
-                y2={target.y}
-                stroke="hsl(var(--muted-foreground))"
-                strokeWidth="1.5"
-                markerEnd="url(#arrow)"
-              />
+              <g key={i}>
+                <line
+                  x1={source.x}
+                  y1={source.y}
+                  x2={target.x}
+                  y2={target.y}
+                  stroke="hsl(var(--muted-foreground))"
+                  strokeWidth="1.5"
+                  markerEnd="url(#arrow)"
+                />
+                {edge.label && (
+                   <text
+                     x={midX}
+                     y={midY}
+                     dy="-5"
+                     transform={`rotate(${angle} ${midX} ${midY})`}
+                     textAnchor="middle"
+                     fill="hsl(var(--foreground))"
+                     className="font-sans text-xs select-none"
+                   >
+                     {edge.label}
+                   </text>
+                )}
+              </g>
             );
           })}
         </g>
         
         <g className="nodes">
           {nodes.map(node => (
-            <g key={node.id} transform={`translate(${node.x}, ${node.y})`} className="cursor-pointer">
-              <circle r="15" fill="hsl(var(--primary))" stroke="hsl(var(--primary-foreground))" strokeWidth="2" />
-              <text textAnchor="middle" dy="-20" fill="hsl(var(--foreground))" className="font-sans text-sm select-none">
+            <g key={node.id} transform={`translate(${node.x}, ${node.y})`} className="node-group cursor-pointer" data-id={node.id}>
+              <rect
+                  x={-node.label.length * 4 - 10}
+                  y={-15}
+                  width={node.label.length * 8 + 20}
+                  height={30}
+                  rx={15}
+                  ry={15}
+                  fill="hsl(var(--primary))"
+                  stroke="hsl(var(--primary-foreground))"
+                  strokeWidth="2"
+              />
+              <text textAnchor="middle" dy=".3em" fill="hsl(var(--primary-foreground))" className="font-sans text-sm select-none">
                 {node.label}
               </text>
             </g>
@@ -182,4 +259,8 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
       </svg>
     </div>
   );
-}
+});
+
+KnowledgeGraph.displayName = 'KnowledgeGraph';
+
+export { KnowledgeGraph };
