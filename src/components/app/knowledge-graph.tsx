@@ -1,7 +1,11 @@
 'use client'
 
-import type { GraphData } from '@/app/page';
+import type { GraphData, GraphNode, GraphEdge } from '@/app/page';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { ArrowRight } from 'lucide-react';
 
 const REPULSION_STRENGTH = 3000;
 const ATTRACTION_STRENGTH = 0.05;
@@ -10,9 +14,7 @@ const DAMPING = 0.95;
 const SIMULATION_STEPS = 150;
 
 type Vector2D = { x: number; y: number };
-type SimNode = {
-  id: string;
-  label: string;
+type SimNode = GraphNode & {
   x: number;
   y: number;
   vx: number;
@@ -33,6 +35,16 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   const nodeMap = useMemo(() => new Map(nodes.map(n => [n.id, n])), [nodes]);
+
+  const selectedNode = useMemo(() => {
+    if (!selectedNodeId) return null;
+    return nodeMap.get(selectedNodeId);
+  }, [selectedNodeId, nodeMap]);
+
+  const selectedNodeRelationships = useMemo(() => {
+    if (!selectedNodeId) return [];
+    return graphData.edges.filter(edge => edge.source === selectedNodeId);
+  }, [selectedNodeId, graphData.edges]);
 
   const runSimulation = useCallback((initialNodes: SimNode[]) => {
     let simNodes = JSON.parse(JSON.stringify(initialNodes));
@@ -81,8 +93,8 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
           node.vy = 0;
           continue;
         };
-        node.x += node.vx;
-        node.y += node.vy;
+        node.x += node.x + node.vx > 500 || node.x + node.vx < -500 ? 0 : node.vx;
+        node.y += node.y + node.vy > 500 || node.y + node.vy < -500 ? 0 : node.vy;
         node.vx *= DAMPING;
         node.vy *= DAMPING;
       }
@@ -134,7 +146,18 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
-    if (e.target instanceof SVGElement && e.target.closest('[data-node-id]')) return;
+    const target = e.target as SVGElement;
+
+    if (target.closest('[data-node-id]')) {
+      // Let node handler take care of it
+      return;
+    }
+    
+    // Clear selection if clicking on background
+    if (selectedNodeId && !target.closest('[data-details-panel]')) {
+       setSelectedNodeId(null);
+    }
+
     setIsPanning(true);
     setPanStart(getPointerPosition(e));
   };
@@ -159,7 +182,9 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
   const handleMouseUp = () => {
     setIsPanning(false);
     setPanStart(null);
-    setDraggingNodeId(null);
+    if (draggingNodeId) {
+      setDraggingNodeId(null);
+    }
   };
   
   const handleNodeMouseDown = (e: React.MouseEvent, nodeId: string) => {
@@ -170,10 +195,10 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
   };
 
   return (
-    <div className='w-full h-full cursor-grab active:cursor-grabbing' onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
+    <div className='w-full h-full cursor-grab active:cursor-grabbing relative' onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
       <svg
         ref={svgRef}
-        className="w-full h-full"
+        className="w-full h-full bg-muted/20"
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
         onWheel={handleWheel}
         onMouseDown={handleMouseDown}
@@ -192,16 +217,18 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
             const source = nodeMap.get(edge.source);
             const target = nodeMap.get(edge.target);
             if (!source || !target) return null;
+            
+            const isRelatedToSelected = selectedNodeId && (edge.source === selectedNodeId || edge.target === selectedNodeId);
 
             return (
-              <g key={`edge-${i}`} className="transition-opacity duration-300" style={{ opacity: selectedNodeId && ![edge.source, edge.target].includes(selectedNodeId) ? 0.2 : 1 }}>
+              <g key={`edge-${i}`} className="transition-opacity duration-300" style={{ opacity: selectedNodeId && !isRelatedToSelected ? 0.2 : 1 }}>
                 <line
                   x1={source.x}
                   y1={source.y}
                   x2={target.x}
                   y2={target.y}
                   stroke="hsl(var(--muted-foreground))"
-                  strokeWidth="1.5"
+                  strokeWidth={isRelatedToSelected ? "2.5" : "1.5"}
                   markerEnd="url(#arrow)"
                 />
               </g>
@@ -212,7 +239,9 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
         <g className="nodes">
           {nodes.map(node => {
             const isSelected = selectedNodeId === node.id;
-            const isDimmed = selectedNodeId && !isSelected;
+            const isRelated = selectedNodeId && (graphData.edges.some(e => e.source === selectedNodeId && e.target === node.id) || graphData.edges.some(e => e.target === selectedNodeId && e.source === node.id));
+            const isDimmed = selectedNodeId && !isSelected && !isRelated;
+
             return (
               <g
                 key={node.id}
@@ -224,15 +253,15 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
               >
                 <circle
                   r={isSelected ? 24 : 20}
-                  fill={isSelected ? "hsl(var(--primary))" : "hsl(var(--card))"}
-                  stroke={isSelected ? "hsl(var(--primary-foreground))" : "hsl(var(--accent))"}
+                  fill={isSelected ? "hsl(var(--primary))" : isRelated ? "hsl(var(--accent))" : "hsl(var(--card))"}
+                  stroke={isSelected ? "hsl(var(--primary-foreground))" : isRelated ? "hsl(var(--accent-foreground))" : "hsl(var(--accent))"}
                   strokeWidth="2"
                   className="transition-all duration-300 drop-shadow-md"
                 />
                 <text
                   textAnchor="middle"
                   dy=".3em"
-                  fill={isSelected ? "hsl(var(--primary-foreground))" : "hsl(var(--foreground))"}
+                  fill={isSelected ? "hsl(var(--primary-foreground))" : isRelated ? "hsl(var(--accent-foreground))" : "hsl(var(--foreground))"}
                   className="font-sans text-xs select-none pointer-events-none transition-colors"
                 >
                   {node.label.length > 8 ? node.label.substring(0, 6) + '...' : node.label}
@@ -242,6 +271,42 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
           })}
         </g>
       </svg>
+      {selectedNode && (
+        <div data-details-panel className="absolute top-4 right-4 w-80 max-h-[calc(100%-2rem)]">
+          <Card className="bg-card/80 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle>{selectedNode.label}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-full max-h-96">
+                <div className="pr-4 space-y-4">
+                  <div>
+                    <h4 className="font-semibold mb-2">Definition</h4>
+                    <p className="text-sm text-muted-foreground">{selectedNode.definition || 'No definition available.'}</p>
+                  </div>
+                  {selectedNodeRelationships.length > 0 && (
+                     <div>
+                       <h4 className="font-semibold mb-2">Relationships</h4>
+                       <ul className="space-y-2">
+                         {selectedNodeRelationships.map((edge, i) => {
+                            const targetNode = nodeMap.get(edge.target);
+                            return (
+                              <li key={i} className="flex items-center gap-2 text-sm">
+                                <Badge variant="secondary">{edge.label || 'related to'}</Badge>
+                                <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                                <span className="font-medium">{targetNode?.label || 'Unknown'}</span>
+                              </li>
+                            )
+                         })}
+                       </ul>
+                     </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

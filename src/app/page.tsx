@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 export type Concept = { [key: string]: string };
 export type ConceptTable = Concept[];
 
-export type GraphNode = { id: string; label: string };
+export type GraphNode = { id: string; label: string; definition?: string };
 export type GraphEdge = { source: string; target: string; label?: string };
 export type GraphData = { nodes: GraphNode[]; edges: GraphEdge[] };
 
