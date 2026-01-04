@@ -38,11 +38,23 @@ export default function Home() {
       const result = await generateConceptTableFromText({ text: inputText });
       setConceptTableString(result.table);
 
-      const rows = result.table.trim().split('\n').map(row => row.split('|').map(cell => cell.trim()).filter(cell => cell));
-      if (rows.length < 2) throw new Error('Could not parse table');
+      // Robustly parse the markdown table
+      const lines = result.table.trim().split('\n');
+      const headerLine = lines.find(line => line.includes('|') && !line.startsWith('---') && !line.includes('--- | ---'));
+      const separatorLineIndex = lines.findIndex(line => line.includes('--- | ---') || line.match(/(\|\s*:\s*---\s*:?\s*)+\|/));
       
-      const headers = rows[0];
-      const dataRows = rows.slice(2);
+      if (!headerLine || separatorLineIndex === -1) {
+        throw new Error('Could not find table header or separator.');
+      }
+
+      const headers = headerLine.split('|').map(h => h.trim()).filter(Boolean);
+      const dataRows = lines.slice(separatorLineIndex + 1)
+        .map(line => line.split('|').map(cell => cell.trim()).filter(Boolean))
+        .filter(row => row.length === headers.length);
+
+      if (dataRows.length === 0) {
+        throw new Error('Could not parse any data rows from the table.');
+      }
       
       const parsedTable = dataRows.map(row => {
         const concept: Concept = {};
@@ -56,7 +68,8 @@ export default function Home() {
 
     } catch (error) {
       console.error(error);
-      toast({ variant: 'destructive', title: 'Error generating table', description: 'An unexpected error occurred. Please try again.' });
+      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.';
+      toast({ variant: 'destructive', title: 'Error generating table', description: errorMessage });
     } finally {
       setIsLoadingTable(false);
     }
