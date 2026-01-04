@@ -231,6 +231,18 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
                   strokeWidth={isRelatedToSelected ? "2.5" : "1.5"}
                   markerEnd="url(#arrow)"
                 />
+                {edge.label && (
+                    <text
+                    x={(source.x + target.x) / 2}
+                    y={(source.y + target.y) / 2}
+                    textAnchor="middle"
+                    dy="-6"
+                    fill="hsl(var(--foreground))"
+                    className="text-[10px] font-medium pointer-events-none"
+                    >
+                    {edge.label}
+                    </text>
+                )}
               </g>
             );
           })}
