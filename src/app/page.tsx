@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Header } from '@/components/app/header';
 import { InputSection } from '@/components/app/input-section';
+import { TableSection } from '@/components/app/table-section';
 import { GraphSection } from '@/components/app/graph-section';
 import { generateConceptTableFromText } from '@/ai/flows/generate-concept-table-from-text';
 import { generateKnowledgeGraph } from '@/ai/flows/generate-knowledge-graph-from-concept-table';
@@ -105,11 +106,14 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <Header />
       <main className="flex-1 container mx-auto p-4 md:p-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <div className="flex flex-col gap-8 items-stretch">
           <InputSection
             inputText={inputText}
             setInputText={setInputText}
             handleGenerateTable={handleGenerateTable}
+            isLoadingTable={isLoadingTable}
+          />
+          <TableSection
             isLoadingTable={isLoadingTable}
             conceptTable={conceptTable}
           />

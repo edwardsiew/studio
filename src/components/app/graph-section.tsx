@@ -23,14 +23,14 @@ export function GraphSection({
   const isButtonDisabled = !conceptTableString || isLoadingGraph;
 
   return (
-    <Card className="h-full">
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="bg-primary/20 p-2 rounded-md">
             <BrainCircuit className="w-6 h-6 text-primary-foreground" />
           </div>
           <div>
-            <CardTitle>2. Knowledge Graph</CardTitle>
+            <CardTitle>3. Knowledge Graph</CardTitle>
             <CardDescription>Visualize the relationships as an interactive graph.</CardDescription>
           </div>
         </div>
