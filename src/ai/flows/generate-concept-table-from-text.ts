@@ -16,7 +16,7 @@ const GenerateConceptTableFromTextInputSchema = z.object({
 export type GenerateConceptTableFromTextInput = z.infer<typeof GenerateConceptTableFromTextInputSchema>;
 
 const GenerateConceptTableFromTextOutputSchema = z.object({
-  table: z.string().describe('A JSON string representing an array of objects. Each object is a row in the concept table, with keys as headers and values as cell content.'),
+  table: z.string().describe('A markdown table summarizing the relationships between entities.'),
 });
 export type GenerateConceptTableFromTextOutput = z.infer<typeof GenerateConceptTableFromTextOutputSchema>;
 
@@ -30,7 +30,7 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateConceptTableFromTextOutputSchema},
   prompt: `You are an AI expert in summarizing relationships between entities in a text.
 
-  Generate a concept table that summarizes the relationships between entities within the following text. The output should be a JSON string representing an array of objects, where each object corresponds to a row in the table.
+  Generate a concept table that summarizes the relationships between entities within the following text. The output should be a markdown table.
 
   Text: {{{text}}}
   `,

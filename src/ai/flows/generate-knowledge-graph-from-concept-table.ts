@@ -32,22 +32,22 @@ const prompt = ai.definePrompt({
 
   Given the following concept table, generate a JSON format representing the knowledge graph.
   The JSON should contain nodes and edges.
-  - Each node must have an 'id', a 'label', and a 'definition'.
-  - Each edge must have a 'source' node id, a 'target' node id, and a 'label' describing the relationship.
+  - Each node must have an 'id' and a 'label'.
+  - Each edge must have a 'source' node id and a 'target' node id.
 
   Concept Table:
   {{conceptTable}}
 
-  Ensure the JSON is valid and represents a clear and concise knowledge graph with definitions for each node.
+  Ensure the JSON is valid and represents a clear and concise knowledge graph.
 
   Example:
   {
     "nodes": [
-      {"id": "concept1", "label": "Concept 1", "definition": "A brief explanation of Concept 1."},
-      {"id": "concept2", "label": "Concept 2", "definition": "A brief explanation of Concept 2."}
+      {"id": "concept1", "label": "Concept 1"},
+      {"id": "concept2", "label": "Concept 2"}
     ],
     "edges": [
-      {"source": "concept1", "target": "concept2", "label": "Relationship"}
+      {"source": "concept1", "target": "concept2"}
     ]
   }
   `,

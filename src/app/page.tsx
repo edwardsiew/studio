@@ -38,13 +38,35 @@ export default function Home() {
     try {
       const result = await generateConceptTableFromText({ text: inputText });
       setConceptTableString(result.table);
-
-      const parsedTable = JSON.parse(result.table);
-
-      if (!Array.isArray(parsedTable) || parsedTable.length === 0) {
-        throw new Error('Generated data is not a valid table.');
-      }
       
+      const lines = result.table.trim().split('\n');
+      if (lines.length < 2) {
+        throw new Error('Table is too short to parse.');
+      }
+
+      const separatorLineIndex = lines.findIndex(line => line.includes('---'));
+      const headerLine = lines[separatorLineIndex - 1];
+      
+      if (!headerLine || separatorLineIndex === -1) {
+        throw new Error('Could not find table header or separator.');
+      }
+
+      const headers = headerLine.split('|').map(h => h.trim()).filter(Boolean);
+      const dataRows = lines.slice(separatorLineIndex + 1);
+      
+      const parsedTable: ConceptTable = dataRows.map(line => {
+        const values = line.split('|').map(v => v.trim()).filter(Boolean);
+        const row: Concept = {};
+        headers.forEach((header, index) => {
+          row[header] = values[index] || '';
+        });
+        return row;
+      }).filter(row => Object.values(row).some(val => val));
+
+      if (parsedTable.length === 0) {
+        throw new Error('No data rows found in the table.');
+      }
+
       setConceptTable(parsedTable);
 
     } catch (error) {
@@ -66,13 +88,7 @@ export default function Home() {
 
     try {
       const result = await generateKnowledgeGraph({ conceptTable: conceptTableString });
-      
-      // Extract JSON from markdown code blocks if present
-      const jsonRegex = /```json\s*([\s\S]*?)\s*```/;
-      const match = result.graphData.match(jsonRegex);
-      const jsonString = match ? match[1] : result.graphData;
-
-      const parsedGraphData = JSON.parse(jsonString);
+      const parsedGraphData = JSON.parse(result.graphData);
       setGraphData(parsedGraphData);
     } catch (error) {
       console.error(error);
@@ -84,20 +100,22 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen bg-background text-foreground">
       <Header />
-      <main className="flex-1 container mx-auto p-4 md:p-8">
-        <div className="flex flex-col gap-8 items-stretch">
-          <InputSection
-            inputText={inputText}
-            setInputText={setInputText}
-            handleGenerateTable={handleGenerateTable}
-            isLoadingTable={isLoadingTable}
-          />
-          <TableSection
-            isLoadingTable={isLoadingTable}
-            conceptTable={conceptTable}
-          />
+      <main className="flex-1">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 p-4 md:p-8 items-start">
+          <div className="flex flex-col gap-8">
+            <InputSection
+              inputText={inputText}
+              setInputText={setInputText}
+              handleGenerateTable={handleGenerateTable}
+              isLoadingTable={isLoadingTable}
+            />
+            <TableSection
+              isLoadingTable={isLoadingTable}
+              conceptTable={conceptTable}
+            />
+          </div>
           <GraphSection
             conceptTableString={conceptTableString}
             handleGenerateGraph={handleGenerateGraph}

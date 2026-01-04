@@ -40,7 +40,7 @@ export function InputSection({
           onChange={(e) => setInputText(e.target.value)}
           className="min-h-[150px] text-base"
         />
-        <Button onClick={handleGenerateTable} disabled={isLoadingTable} className="w-full">
+        <Button onClick={handleGenerateTable} disabled={isLoadingTable}>
           {isLoadingTable ? <Loader className="mr-2" /> : <TableIcon className="mr-2" />}
           Generate Concept Table
         </Button>

@@ -17,13 +17,6 @@ export function TableSection({
 }: TableSectionProps) {
   const tableHeaders = conceptTable && conceptTable.length > 0 ? Object.keys(conceptTable[0]) : [];
 
-  const showLoading = isLoadingTable && !conceptTable;
-  const showTable = conceptTable && conceptTable.length > 0;
-
-  if (!showLoading && !showTable) {
-    return null;
-  }
-
   return (
     <Card>
       <CardHeader>
@@ -31,12 +24,12 @@ export function TableSection({
           <CardDescription>Key concepts and their relationships from your text.</CardDescription>
       </CardHeader>
       <CardContent>
-        {showLoading && (
+        {isLoadingTable && (
           <div className='flex justify-center items-center h-48'>
             <Loader className="w-8 h-8" />
           </div>
         )}
-        {showTable && (
+        {conceptTable && conceptTable.length > 0 && (
           <ScrollArea className="h-72 w-full rounded-md border">
             <Table>
               <TableHeader className='bg-muted/50'>

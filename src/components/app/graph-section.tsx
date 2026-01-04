@@ -23,7 +23,7 @@ export function GraphSection({
   const isButtonDisabled = !conceptTableString || isLoadingGraph;
 
   return (
-    <Card>
+    <Card className="lg:sticky lg:top-8">
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="bg-primary/20 p-2 rounded-md">
@@ -36,7 +36,7 @@ export function GraphSection({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Button onClick={handleGenerateGraph} disabled={isButtonDisabled} className="w-full">
+        <Button onClick={handleGenerateGraph} disabled={isButtonDisabled}>
           {isLoadingGraph ? <Loader className="mr-2" /> : <BrainCircuit className="mr-2" />}
           Generate Knowledge Graph
         </Button>
