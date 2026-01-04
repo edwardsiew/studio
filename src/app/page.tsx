@@ -5,6 +5,7 @@ import { Header } from '@/components/app/header';
 import { InputSection } from '@/components/app/input-section';
 import { TableSection } from '@/components/app/table-section';
 import { GraphSection } from '@/components/app/graph-section';
+import { NodeDetailDialog } from '@/components/app/node-detail-dialog';
 import { generateConceptTableFromText } from '@/ai/flows/generate-concept-table-from-text';
 import { generateKnowledgeGraph } from '@/ai/flows/generate-knowledge-graph-from-concept-table';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +24,8 @@ export default function Home() {
   const [graphData, setGraphData] = useState<GraphData | null>(null);
   const [isLoadingTable, setIsLoadingTable] = useState(false);
   const [isLoadingGraph, setIsLoadingGraph] = useState(false);
+  const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
+
   const { toast } = useToast();
 
   const handleGenerateTable = async () => {
@@ -71,6 +74,14 @@ export default function Home() {
     }
   };
 
+  const handleNodeClick = (node: GraphNode) => {
+    setSelectedNode(node);
+  };
+
+  const handleCloseDialog = () => {
+    setSelectedNode(null);
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Header />
@@ -91,9 +102,17 @@ export default function Home() {
             handleGenerateGraph={handleGenerateGraph}
             isLoadingGraph={isLoadingGraph}
             graphData={graphData}
+            onNodeClick={handleNodeClick}
           />
         </div>
       </main>
+      <NodeDetailDialog
+        node={selectedNode}
+        edges={graphData?.edges || []}
+        nodes={graphData?.nodes || []}
+        isOpen={!!selectedNode}
+        onClose={handleCloseDialog}
+      />
     </div>
   );
 }

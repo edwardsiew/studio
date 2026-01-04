@@ -19,15 +19,17 @@ type SimNode = GraphNode & {
 
 interface KnowledgeGraphProps {
   graphData: GraphData;
+  onNodeClick: (node: GraphNode) => void;
 }
 
-const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphProps>(({ graphData }, ref) => {
+const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphProps>(({ graphData, onNodeClick }, ref) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [nodes, setNodes] = useState<SimNode[]>([]);
   const [viewBox, setViewBox] = useState({ x: -500, y: -500, width: 1000, height: 1000 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState<Vector2D | null>(null);
   const [draggedNode, setDraggedNode] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const nodeMap = useMemo(() => new Map(nodes.map(n => [n.id, n])), [nodes]);
 
@@ -112,7 +114,8 @@ const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphPro
         }
     }
     setNodes(simNodes);
-  }, [graphData, draggedNode]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graphData.nodes, graphData.edges]);
 
   const getPointerPosition = (e: React.MouseEvent | React.TouchEvent | MouseEvent | TouchEvent) => {
     if (!svgRef.current) return { x: 0, y: 0 };
@@ -158,10 +161,11 @@ const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphPro
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (draggedNode) {
+        setIsDragging(true); // Set dragging flag
         const pointer = getPointerPosition(e);
         setNodes(currentNodes =>
             currentNodes.map(n =>
-                n.id === draggedNode ? { ...n, x: pointer.x, y: pointer.y } : n
+                n.id === draggedNode ? { ...n, x: pointer.x, y: pointer.y, vx: 0, vy: 0 } : n
             )
         );
     } else if (isPanning && panStart) {
@@ -172,11 +176,29 @@ const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphPro
     }
   };
 
-  const handleMouseUp = () => {
+  const handleMouseUp = (e: React.MouseEvent) => {
+    const target = e.target as SVGElement;
+    const nodeId = target.closest('.node-group')?.getAttribute('data-id');
+    
+    if (nodeId && !isDragging) {
+      const node = nodeMap.get(nodeId);
+      if (node) {
+        onNodeClick(node);
+      }
+    }
+
     setIsPanning(false);
     setPanStart(null);
     setDraggedNode(null);
+    setIsDragging(false); // Reset dragging flag
   };
+  
+  const getTextWidth = (text: string) => {
+    // This is an approximation. For perfect accuracy, you might need to
+    // render to a hidden canvas and measure, but that's more complex.
+    // This assumes an average character width of 8px for a 14px font.
+    return text.length * 8;
+  }
 
   return (
     <div className='w-full h-full cursor-grab active:cursor-grabbing' onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>
@@ -238,12 +260,14 @@ const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphPro
         </g>
         
         <g className="nodes">
-          {nodes.map(node => (
+          {nodes.map(node => {
+            const width = getTextWidth(node.label) + 20;
+            return (
             <g key={node.id} transform={`translate(${node.x}, ${node.y})`} className="node-group cursor-pointer" data-id={node.id}>
               <rect
-                  x={-node.label.length * 4 - 10}
+                  x={-width / 2}
                   y={-15}
-                  width={node.label.length * 8 + 20}
+                  width={width}
                   height={30}
                   rx={15}
                   ry={15}
@@ -255,7 +279,7 @@ const KnowledgeGraph = forwardRef<{ fitToScreen: () => void }, KnowledgeGraphPro
                 {node.label}
               </text>
             </g>
-          ))}
+          )})}
         </g>
       </svg>
     </div>

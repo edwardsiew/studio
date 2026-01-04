@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/loader";
 import { KnowledgeGraph } from '@/components/app/knowledge-graph';
-import type { GraphData } from '@/app/page';
+import type { GraphData, GraphNode } from '@/app/page';
 import { BrainCircuit, XCircle, Expand } from 'lucide-react';
 import { useRef } from "react";
 
@@ -13,6 +13,7 @@ interface GraphSectionProps {
   handleGenerateGraph: () => void;
   isLoadingGraph: boolean;
   graphData: GraphData | null;
+  onNodeClick: (node: GraphNode) => void;
 }
 
 export function GraphSection({
@@ -20,6 +21,7 @@ export function GraphSection({
   handleGenerateGraph,
   isLoadingGraph,
   graphData,
+  onNodeClick,
 }: GraphSectionProps) {
   const isButtonDisabled = !conceptTableString || isLoadingGraph;
   const graphRef = useRef<{ fitToScreen: () => void }>(null);
@@ -37,7 +39,7 @@ export function GraphSection({
           </div>
           <div>
             <CardTitle>3. Knowledge Graph</CardTitle>
-            <CardDescription>Visualize the relationships as an interactive graph.</CardDescription>
+            <CardDescription>Visualize the relationships as an interactive graph. Click a node to see details.</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -62,7 +64,7 @@ export function GraphSection({
             </div>
           )}
           {graphData ? (
-            <KnowledgeGraph ref={graphRef} graphData={graphData} />
+            <KnowledgeGraph ref={graphRef} graphData={graphData} onNodeClick={onNodeClick} />
           ) : (
             <div className="text-center text-muted-foreground p-4">
               <XCircle className="mx-auto h-12 w-12 text-muted-foreground/50" />

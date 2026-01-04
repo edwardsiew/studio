@@ -32,7 +32,7 @@ const prompt = ai.definePrompt({
 
   Given the following concept table, generate a JSON format representing the knowledge graph.
   The JSON should contain nodes and edges.
-  - Each node must have an 'id' and a 'label'.
+  - Each node must have an 'id', a 'label', and a 'definition'.
   - Each edge must have a 'source' node id, a 'target' node id, and a 'label'.
 
   Concept Table:
@@ -43,8 +43,8 @@ const prompt = ai.definePrompt({
   Example:
   {
     "nodes": [
-      {"id": "concept1", "label": "Concept 1"},
-      {"id": "concept2", "label": "Concept 2"}
+      {"id": "concept1", "label": "Concept 1", "definition": "This is the first concept."},
+      {"id": "concept2", "label": "Concept 2", "definition": "This is the second concept."}
     ],
     "edges": [
       {"source": "concept1", "target": "concept2", "label": "is related to"}
@@ -68,12 +68,19 @@ const generateKnowledgeGraphFlow = ai.defineFlow(
       throw new Error('No output from AI');
     }
 
-    const jsonMatch = output.graphData.match(/```json\n([\s\S]*?)\n```/);
-    if (jsonMatch && jsonMatch[1]) {
-      return { graphData: jsonMatch[1] };
+    // A more robust way to find JSON, even if it's not in a markdown block
+    const jsonMatch = output.graphData.match(/\{[\s\S]*\}/);
+    if (jsonMatch && jsonMatch[0]) {
+      try {
+        // Test if it's valid JSON
+        JSON.parse(jsonMatch[0]);
+        return { graphData: jsonMatch[0] };
+      } catch (e) {
+        // Not valid JSON, fall through to return original data
+      }
     }
 
-    // Fallback for when there's no markdown block
+    // Fallback for when there's no markdown block or if parsing failed
     return { graphData: output.graphData };
   }
 );
