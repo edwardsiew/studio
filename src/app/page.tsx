@@ -39,44 +39,18 @@ export default function Home() {
       const result = await generateConceptTableFromText({ text: inputText });
       setConceptTableString(result.table);
 
-      // More robust markdown table parsing
-      const lines = result.table.trim().split('\n').filter(line => line.includes('|'));
-      
-      const separatorLineIndex = lines.findIndex(line => /[:\-\s|]{3,}/.test(line.replace(/[^:\-\s|]/g, '')));
+      const parsedTable = JSON.parse(result.table);
 
-      if (separatorLineIndex === -1 || separatorLineIndex === 0) {
-        throw new Error('Could not parse table structure. Invalid markdown table format.');
+      if (!Array.isArray(parsedTable) || parsedTable.length === 0) {
+        throw new Error('Generated data is not a valid table.');
       }
       
-      const headerLine = lines[separatorLineIndex - 1];
-      const headers = headerLine.split('|').map(h => h.trim()).filter(Boolean);
-      
-      if (headers.length === 0) {
-        throw new Error('Could not parse table headers.');
-      }
-
-      const dataRows = lines.slice(separatorLineIndex + 1)
-        .map(line => line.split('|').map(cell => cell.trim()).filter(Boolean))
-        .filter(row => row.length > 0);
-
-      const parsedTable = dataRows.map(row => {
-        const concept: Concept = {};
-        headers.forEach((header, i) => {
-          concept[header] = row[i] || ''; // Handle rows with fewer cells than headers
-        });
-        return concept;
-      }).filter(obj => Object.values(obj).some(val => val)); // Filter out empty objects
-
-      if (parsedTable.length === 0) {
-        throw new Error('No data rows could be parsed from the table.');
-      }
-
       setConceptTable(parsedTable);
 
     } catch (error) {
       console.error(error);
       const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.';
-      toast({ variant: 'destructive', title: 'Error generating table', description: errorMessage });
+      toast({ variant: 'destructive', title: 'Error generating table', description: `Could not parse table. The AI might have returned an invalid format. Details: ${errorMessage}` });
     } finally {
       setIsLoadingTable(false);
     }
