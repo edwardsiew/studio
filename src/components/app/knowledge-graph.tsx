@@ -9,7 +9,7 @@ import { ArrowRight } from 'lucide-react';
 
 const REPULSION_STRENGTH = 3000;
 const ATTRACTION_STRENGTH = 0.05;
-const IDEAL_EDGE_LENGTH = 150;
+const IDEAL_EDGE_LENGTH = 250;
 const DAMPING = 0.95;
 const SIMULATION_STEPS = 150;
 
@@ -253,6 +253,8 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
             const isSelected = selectedNodeId === node.id;
             const isRelated = selectedNodeId && (graphData.edges.some(e => e.source === selectedNodeId && e.target === node.id) || graphData.edges.some(e => e.target === selectedNodeId && e.source === node.id));
             const isDimmed = selectedNodeId && !isSelected && !isRelated;
+            const nodeWidth = node.label.length * 7 + 20;
+            const nodeHeight = 36;
 
             return (
               <g
@@ -263,8 +265,13 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
                 data-node-id={node.id}
                 onMouseDown={(e) => handleNodeMouseDown(e, node.id)}
               >
-                <circle
-                  r={isSelected ? 24 : 20}
+                <rect
+                  x={-nodeWidth/2}
+                  y={-nodeHeight/2}
+                  width={nodeWidth}
+                  height={nodeHeight}
+                  rx={18}
+                  ry={18}
                   fill={isSelected ? "hsl(var(--primary))" : isRelated ? "hsl(var(--accent))" : "hsl(var(--card))"}
                   stroke={isSelected ? "hsl(var(--primary-foreground))" : isRelated ? "hsl(var(--accent-foreground))" : "hsl(var(--accent))"}
                   strokeWidth="2"
@@ -274,9 +281,9 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
                   textAnchor="middle"
                   dy=".3em"
                   fill={isSelected ? "hsl(var(--primary-foreground))" : isRelated ? "hsl(var(--accent-foreground))" : "hsl(var(--foreground))"}
-                  className="font-sans text-xs select-none pointer-events-none transition-colors"
+                  className="font-sans text-sm select-none pointer-events-none transition-colors"
                 >
-                  {node.label.length > 8 ? node.label.substring(0, 6) + '...' : node.label}
+                  {node.label}
                 </text>
               </g>
             );
