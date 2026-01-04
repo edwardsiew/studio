@@ -5,7 +5,10 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Maximize } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+
 
 const REPULSION_STRENGTH = 3000;
 const ATTRACTION_STRENGTH = 0.05;
@@ -102,6 +105,34 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
     return simNodes;
   }, [graphData.edges, draggingNodeId]);
 
+  const fitView = useCallback(() => {
+    if (nodes.length === 0 || !svgRef.current) return;
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    nodes.forEach(node => {
+      const nodeWidth = node.label.length * 7 + 20;
+      const nodeHeight = 36;
+      minX = Math.min(minX, node.x - nodeWidth / 2);
+      maxX = Math.max(maxX, node.x + nodeWidth / 2);
+      minY = Math.min(minY, node.y - nodeHeight / 2);
+      maxY = Math.max(maxY, node.y + nodeHeight / 2);
+    });
+
+    const graphWidth = maxX - minX;
+    const graphHeight = maxY - minY;
+    
+    if (graphWidth === 0 || graphHeight === 0) return;
+
+    const PADDING = 1.2; // 20% padding
+    const newWidth = graphWidth * PADDING;
+    const newHeight = graphHeight * PADDING;
+    const newX = minX - (newWidth - graphWidth) / 2;
+    const newY = minY - (newHeight - graphHeight) / 2;
+
+    setViewBox({ x: newX, y: newY, width: newWidth, height: newHeight });
+  }, [nodes]);
+
+
   useEffect(() => {
     const initialNodes = graphData.nodes.map(n => ({
       ...n,
@@ -115,6 +146,12 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
     setNodes(finalNodes);
     setSelectedNodeId(null);
   }, [graphData.nodes, graphData.edges, runSimulation]);
+
+  useEffect(() => {
+    if (nodes.length > 0) {
+      fitView();
+    }
+  }, [nodes, fitView]);
 
   const getPointerPosition = (e: React.MouseEvent | React.TouchEvent) => {
     if (!svgRef.current) return { x: 0, y: 0 };
@@ -290,6 +327,21 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
           })}
         </g>
       </svg>
+      <div className="absolute top-4 left-4">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="icon" onClick={fitView} disabled={nodes.length === 0}>
+                <Maximize className="w-4 h-4" />
+                <span className="sr-only">Fit to Screen</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Fit to Screen</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
       {selectedNode && (
         <div data-details-panel className="absolute top-4 right-4 w-80 max-h-[calc(100%-2rem)]">
           <Card className="bg-card/80 backdrop-blur-sm">
