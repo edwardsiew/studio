@@ -91,11 +91,6 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
       }
 
       for (const node of simNodes) {
-        if (node.id === draggingNodeId) {
-          node.vx = 0;
-          node.vy = 0;
-          continue;
-        };
         node.x += node.x + node.vx > 500 || node.x + node.vx < -500 ? 0 : node.vx;
         node.y += node.y + node.vy > 500 || node.y + node.vy < -500 ? 0 : node.vy;
         node.vx *= DAMPING;
@@ -103,7 +98,7 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
       }
     }
     return simNodes;
-  }, [graphData.edges, draggingNodeId]);
+  }, [graphData.edges]);
 
   const fitView = useCallback(() => {
     if (nodes.length === 0 || !svgRef.current) return;
@@ -146,12 +141,70 @@ export function KnowledgeGraph({ graphData }: KnowledgeGraphProps) {
     setNodes(finalNodes);
     setSelectedNodeId(null);
   }, [graphData.nodes, graphData.edges, runSimulation]);
+  
+  useEffect(() => {
+    if (draggingNodeId) return;
+
+    const simulationInterval = setInterval(() => {
+      setNodes(currentNodes => {
+        let simNodes = JSON.parse(JSON.stringify(currentNodes));
+
+        for (const nodeA of simNodes) {
+          for (const nodeB of simNodes) {
+            if (nodeA.id === nodeB.id) continue;
+            const dx = nodeA.x - nodeB.x;
+            const dy = nodeA.y - nodeB.y;
+            const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+            const force = (REPULSION_STRENGTH / (distance * distance)) * 0.1;
+            nodeA.vx += (dx / distance) * force;
+            nodeA.vy += (dy / distance) * force;
+          }
+        }
+  
+        for (const edge of graphData.edges) {
+          const source = simNodes.find((n: SimNode) => n.id === edge.source);
+          const target = simNodes.find((n: SimNode) => n.id === edge.target);
+          if (!source || !target) continue;
+  
+          const dx = target.x - source.x;
+          const dy = target.y - source.y;
+          const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+          const displacement = distance - IDEAL_EDGE_LENGTH;
+          const force = displacement * ATTRACTION_STRENGTH * 0.1;
+          
+          const fx = (dx / distance) * force;
+          const fy = (dy / distance) * force;
+          
+          source.vx += fx;
+          source.vy += fy;
+          target.vx -= fx;
+          target.vy -= fy;
+        }
+  
+        for (const node of simNodes) {
+          if (node.id === draggingNodeId) {
+            node.vx = 0;
+            node.vy = 0;
+            continue;
+          };
+          node.x += node.vx;
+          node.y += node.vy;
+          node.vx *= DAMPING;
+          node.vy *= DAMPING;
+        }
+
+        return simNodes;
+      });
+    }, 16);
+
+    return () => clearInterval(simulationInterval);
+  }, [draggingNodeId, graphData.edges]);
 
   useEffect(() => {
-    if (nodes.length > 0) {
+    if (nodes.length > 0 && !draggingNodeId) {
       fitView();
     }
-  }, [nodes, fitView]);
+  }, [graphData, fitView]);
 
   const getPointerPosition = (e: React.MouseEvent | React.TouchEvent) => {
     if (!svgRef.current) return { x: 0, y: 0 };
