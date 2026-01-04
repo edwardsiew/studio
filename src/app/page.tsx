@@ -66,11 +66,18 @@ export default function Home() {
 
     try {
       const result = await generateKnowledgeGraph({ conceptTable: conceptTableString });
-      const parsedGraphData = JSON.parse(result.graphData);
+      
+      // Extract JSON from markdown code blocks if present
+      const jsonRegex = /```json\s*([\s\S]*?)\s*```/;
+      const match = result.graphData.match(jsonRegex);
+      const jsonString = match ? match[1] : result.graphData;
+
+      const parsedGraphData = JSON.parse(jsonString);
       setGraphData(parsedGraphData);
     } catch (error) {
       console.error(error);
-      toast({ variant: 'destructive', title: 'Error generating graph', description: 'Could not parse graph data. The AI might have returned an invalid format.' });
+      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred.';
+      toast({ variant: 'destructive', title: 'Error generating graph', description: `Could not parse graph data. The AI might have returned an invalid format. Details: ${errorMessage}` });
     } finally {
       setIsLoadingGraph(false);
     }
